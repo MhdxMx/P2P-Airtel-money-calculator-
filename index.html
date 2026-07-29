@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calcul P2P Binance / Airtel Money</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f1115;
+    color: #e6e8eb;
+    display: flex;
+    justify-content: center;
+    padding: 30px 16px;
+  }
+  .card {
+    width: 100%;
+    max-width: 440px;
+    background: #171a21;
+    border: 1px solid #262a33;
+    border-radius: 14px;
+    padding: 24px;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; color: #f4b942; }
+  p.sub { margin: 0 0 20px; font-size: 13px; color: #8a8f98; }
+
+  .direction {
+    display: flex;
+    gap: 8px;
+    background: #0f1115;
+    border: 1px solid #2c313c;
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .direction button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #8a8f98;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .direction button.active {
+    background: #f4b942;
+    color: #171a21;
+    font-weight: 600;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    color: #b0b5bd;
+    margin-bottom: 6px;
+    margin-top: 14px;
+  }
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #2c313c;
+    background: #0f1115;
+    color: #e6e8eb;
+    font-size: 15px;
+  }
+  input:focus { outline: none; border-color: #f4b942; }
+
+  .section-title {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #2c313c;
+    font-size: 13px;
+    color: #f4b942;
+    font-weight: 600;
+  }
+
+  .fee-mode { display: flex; gap: 8px; margin-top: 8px; }
+  .fee-mode button {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #2c313c;
+    background: #0f1115;
+    color: #8a8f98;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .fee-mode button.active {
+    background: #f4b942;
+    color: #171a21;
+    border-color: #f4b942;
+    font-weight: 600;
+  }
+  .result {
+    margin-top: 22px;
+    background: #0f1115;
+    border: 1px solid #2c313c;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+  .row span:first-child { color: #8a8f98; }
+  .row.total {
+    border-top: 1px solid #2c313c;
+    margin-top: 6px;
+    padding-top: 10px;
+    font-weight: 600;
+  }
+  .highlight { color: #f4b942; font-weight: 700; font-size: 16px; }
+  .usdt { color: #2ecc71; font-weight: 700; font-size: 16px; }
+  .warn { font-size: 12px; color: #e2604f; margin-top: 10px; display: none; }
+
+  .field { display: none; }
+  .field.show { display: block; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Calcul P2P Binance</h1>
+  <p class="sub">Convertis dans les deux sens, frais Airtel Money inclus</p>
+
+  <div class="direction">
+    <button id="btnFromSolde" class="active">J'ai un solde</button>
+    <button id="btnFromUsdt">Je veux X USDT</button>
+  </div>
+
+  <div class="field show" id="fieldSolde">
+    <label>Solde disponible sur Airtel Money (FCFA)</label>
+    <input type="number" id="solde" placeholder="Ex: 68000" value="68000">
+  </div>
+
+  <div class="field" id="fieldUsdt">
+    <label>Montant d'USDT souhaité</label>
+    <input type="number" step="0.01" id="usdtVoulu" placeholder="Ex: 100" value="100">
+  </div>
+
+  <label>Prix affiché par l'agent (FCFA par USDT)</label>
+  <input type="number" step="0.01" id="prix" placeholder="Ex: 624.99" value="624.99">
+
+  <div class="section-title">Frais de retrait Airtel Money</div>
+
+  <label>Frais (FCFA)</label>
+  <input type="number" id="fraisMontant" value="300">
+
+  <label>... pour chaque tranche de (FCFA)</label>
+  <input type="number" id="tranche" value="10000">
+
+  <label>Mode de calcul</label>
+  <div class="fee-mode">
+    <button id="btnProportionnel" class="active">Proportionnel</button>
+    <button id="btnPalier">Par palier (arrondi)</button>
+  </div>
+
+  <div class="result">
+    <div class="row" id="rowSolde">
+      <span>Solde nécessaire sur Airtel Money</span>
+      <span class="highlight" id="rSolde">-</span>
+    </div>
+    <div class="row">
+      <span>Montant à envoyer en P2P</span>
+      <span id="rEnvoi">-</span>
+    </div>
+    <div class="row">
+      <span>Frais Airtel Money</span>
+      <span id="rFrais">-</span>
+    </div>
+    <div class="row total">
+      <span>Total débité de ton compte</span>
+      <span id="rTotal">-</span>
+    </div>
+    <div class="row" id="rowUsdt" style="margin-top:10px;">
+      <span>Équivalent en USDT</span>
+      <span class="usdt" id="rUsdt">-</span>
+    </div>
+    <div class="warn" id="warn">⚠️ Solde insuffisant pour couvrir ne serait-ce qu'une tranche de frais.</div>
+  </div>
+</div>
+
+<script>
+  const els = {
+    solde: document.getElementById('solde'),
+    usdtVoulu: document.getElementById('usdtVoulu'),
+    prix: document.getElementById('prix'),
+    fraisMontant: document.getElementById('fraisMontant'),
+    tranche: document.getElementById('tranche'),
+    rSolde: document.getElementById('rSolde'),
+    rEnvoi: document.getElementById('rEnvoi'),
+    rFrais: document.getElementById('rFrais'),
+    rTotal: document.getElementById('rTotal'),
+    rUsdt: document.getElementById('rUsdt'),
+    warn: document.getElementById('warn'),
+    rowSolde: document.getElementById('rowSolde'),
+    rowUsdt: document.getElementById('rowUsdt'),
+  };
+
+  let direction = 'fromSolde'; // ou 'fromUsdt'
+  let mode = 'proportionnel';
+
+  const btnFromSolde = document.getElementById('btnFromSolde');
+  const btnFromUsdt = document.getElementById('btnFromUsdt');
+  const fieldSolde = document.getElementById('fieldSolde');
+  const fieldUsdt = document.getElementById('fieldUsdt');
+
+  btnFromSolde.onclick = () => {
+    direction = 'fromSolde';
+    btnFromSolde.classList.add('active');
+    btnFromUsdt.classList.remove('active');
+    fieldSolde.classList.add('show');
+    fieldUsdt.classList.remove('show');
+    els.rowSolde.style.display = 'none';
+    els.rowUsdt.style.display = 'flex';
+    calc();
+  };
+  btnFromUsdt.onclick = () => {
+    direction = 'fromUsdt';
+    btnFromUsdt.classList.add('active');
+    btnFromSolde.classList.remove('active');
+    fieldUsdt.classList.add('show');
+    fieldSolde.classList.remove('show');
+    els.rowSolde.style.display = 'flex';
+    els.rowUsdt.style.display = 'none';
+    calc();
+  };
+  els.rowSolde.style.display = 'none';
+
+  const btnProp = document.getElementById('btnProportionnel');
+  const btnPal = document.getElementById('btnPalier');
+  btnProp.onclick = () => { mode = 'proportionnel'; btnProp.classList.add('active'); btnPal.classList.remove('active'); calc(); };
+  btnPal.onclick = () => { mode = 'palier'; btnPal.classList.add('active'); btnProp.classList.remove('active'); calc(); };
+
+  function fmt(n) {
+    return n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' FCFA';
+  }
+
+  // Depuis un envoi (montant net vers P2P), calcule les frais et le solde total nécessaire
+  function fraisDepuisEnvoi(envoi, fraisMontant, tranche) {
+    if (mode === 'proportionnel') {
+      const taux = fraisMontant / tranche;
+      return envoi * taux;
+    } else {
+      const n = Math.ceil(envoi / tranche) || 0;
+      return n * fraisMontant;
+    }
+  }
+
+  // Depuis un solde total, calcule l'envoi net et les frais (chemin déjà existant)
+  function envoiDepuisSolde(solde, fraisMontant, tranche) {
+    if (mode === 'proportionnel') {
+      const taux = fraisMontant / tranche;
+      const envoi = solde / (1 + taux);
+      return { envoi, frais: solde - envoi };
+    } else {
+      let best = null;
+      for (let n = 1; n <= 1000; n++) {
+        const e = solde - n * fraisMontant;
+        if (e <= 0) break;
+        const nMin = (n - 1) * tranche;
+        const nMax = n * tranche;
+        if (e > nMin && e <= nMax) best = { envoi: e, frais: n * fraisMontant };
+      }
+      return best || { envoi: 0, frais: 0 };
+    }
+  }
+
+  function calc() {
+    const prix = parseFloat(els.prix.value) || 0;
+    const fraisMontant = parseFloat(els.fraisMontant.value) || 0;
+    const tranche = parseFloat(els.tranche.value) || 1;
+    els.warn.style.display = 'none';
+
+    let envoi = 0, frais = 0, solde = 0, usdt = 0;
+
+    if (direction === 'fromSolde') {
+      solde = parseFloat(els.solde.value) || 0;
+      const r = envoiDepuisSolde(solde, fraisMontant, tranche);
+      envoi = r.envoi;
+      frais = r.frais;
+      if (envoi <= 0 && solde > 0) els.warn.style.display = 'block';
+      usdt = prix > 0 ? envoi / prix : 0;
+    } else {
+      usdt = parseFloat(els.usdtVoulu.value) || 0;
+      envoi = usdt * prix;
+      frais = fraisDepuisEnvoi(envoi, fraisMontant, tranche);
+      solde = envoi + frais;
+    }
+
+    const total = envoi + frais;
+
+    els.rSolde.textContent = fmt(solde);
+    els.rEnvoi.textContent = fmt(envoi);
+    els.rFrais.textContent = fmt(frais);
+    els.rTotal.textContent = fmt(total);
+    els.rUsdt.textContent = usdt.toLocaleString('fr-FR', { maximumFractionDigits: 4 }) + ' USDT';
+  }
+
+  document.querySelectorAll('input[type="number"]').forEach(el => el.addEventListener('input', calc));
+
+  calc();
+</script>
+</body>
+  </html>
+  
